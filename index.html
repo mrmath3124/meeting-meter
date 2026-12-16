@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C8102E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meeting Meter">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Meeting Meter · Elmwood Park Public Schools</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@5/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/public-sans@5/800.css">
+<style>
+  :root{
+    --scarlet:#C8102E;          /* Elmwood Park scarlet (swap for the exact website red) */
+    --scarlet-deep:#8E0B21;
+    --night:#1A1316;
+    --panel:#231A1D;
+    --panel-2:#2C2125;
+    --line:#3D2F33;
+    --white:#F6F1F1;
+    --muted:#A39497;
+    --bulb:#FF5A5F;
+    --score:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--night);color:var(--white);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+  body{min-height:100vh;background:radial-gradient(1200px 500px at 30% -10%, rgba(200,16,46,.18), transparent 60%),var(--night)}
+  button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  input,select{font-size:16px}
+  :focus-visible{outline:3px solid var(--white);outline-offset:3px}
+
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 24px 64px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+  header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--scarlet);padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .shield{flex:none;width:40px;height:46px;background:var(--scarlet);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);display:grid;place-items:center;font-family:var(--score);font-weight:900;font-size:22px;padding-bottom:6px}
+  .brand h1{font-family:var(--score);font-weight:900;font-size:34px;line-height:1;margin:0;letter-spacing:.02em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .ledger{color:var(--muted);font-size:14px;text-align:right}
+  .ledger strong{color:var(--white);font-family:var(--score);font-size:22px;font-weight:700;letter-spacing:.02em}
+
+  /* scoreboard */
+  .board{position:sticky;top:20px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .board-top{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--scarlet);font-family:var(--score);font-weight:700;font-size:20px;letter-spacing:.04em}
+  .board-top .live{display:flex;align-items:center;gap:8px;font-size:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35)}
+  .running .dot{background:#fff;animation:blink 1s steps(2,start) infinite}
+  @keyframes blink{to{visibility:hidden}}
+  .meter{padding:26px 18px 10px;text-align:center}
+  .meter-label{color:var(--muted);font-size:14px;margin-bottom:6px}
+  .odo{display:inline-flex;align-items:flex-end;font-family:var(--score);font-weight:900;color:var(--bulb);font-size:clamp(56px,8.6vw,108px);line-height:1;text-shadow:0 0 18px rgba(255,90,95,.45)}
+  .odo .cell{display:inline-block;height:1em;overflow:hidden;background:#140E10;border:1px solid #33262a;border-radius:4px;margin:0 2px;padding:0 .04em;min-width:.62em}
+  .odo .reel{display:flex;flex-direction:column;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .odo .cell.cents .reel{transition-duration:.12s}
+  .odo .cell.last .reel{transition:none}
+  .odo .reel span{height:1em;display:block;text-align:center}
+  .odo .sep{display:inline-block;padding:0 .02em;height:1em}
+  .odo .sym{font-size:.62em;align-self:center;margin-right:.08em}
+  .waiting .odo{color:#6b4b50;text-shadow:none}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:18px}
+  .stat{padding:14px 10px;text-align:center}
+  .stat+.stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-family:var(--score);font-weight:700;font-size:32px;line-height:1.05}
+  .stat span{color:var(--muted);font-size:13px}
+  .meeting-name{width:calc(100% - 36px);margin:0 18px 14px;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;color:var(--white);padding:10px 12px;font:inherit}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 18px 18px;border-top:1px solid var(--line)}
+  .btn{border:0;border-radius:4px;padding:14px 16px;font-weight:800;font-size:16px}
+  .btn-go{background:var(--scarlet);color:#fff}
+  .btn-go:hover{background:#DD1A3A}
+  .btn-end{background:transparent;border:2px solid var(--line);color:var(--white)}
+  .btn-end:hover{border-color:var(--white)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hint{padding:0 18px 18px;color:var(--muted);font-size:13px;margin:0}
+  .hist-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:var(--panel-2);padding:14px 18px;text-align:left}
+  .hist-btn span{font-weight:800}
+  .hist-btn small{color:var(--muted);font-family:var(--score);font-weight:700;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+  .hist-btn:hover{background:#352930}
+
+  /* roster */
+  .roster h2{font-family:var(--score);font-weight:700;font-size:26px;margin:0 0 4px;letter-spacing:.02em}
+  .roster > p{margin:0 0 14px;color:var(--muted);font-size:14px}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .search{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--white);padding:10px 12px;font:inherit}
+  .presets{display:flex;gap:8px;flex-wrap:wrap}
+  .preset{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+  .preset:hover{border-color:var(--scarlet)}
+  .group{margin-bottom:22px}
+  .group h3{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:800;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .group h3 small{color:var(--muted);font-weight:400;font-size:13px}
+  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+  .person{position:relative;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px 10px 14px;transition:background .15s,border-color .15s}
+  .person:hover{border-color:#6a4e55}
+  .person .n{display:block;font-weight:800;font-size:15px;line-height:1.2}
+  .person .t{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:2px}
+  .person .r{display:block;font-family:var(--score);font-weight:700;font-size:18px;margin-top:6px;color:#d9c9cc}
+  .person .acc{position:absolute;right:10px;bottom:9px;font-family:var(--score);font-weight:700;font-size:16px;color:#fff;opacity:0}
+  .person[aria-pressed="true"]{background:var(--scarlet-deep);border-color:var(--scarlet)}
+  .person[aria-pressed="true"] .t{color:#f1c9cf}
+  .person[aria-pressed="true"] .r{color:#fff}
+  .person[aria-pressed="true"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:#fff}
+  .person.has-acc .acc{opacity:1}
+  .person[hidden],.group[hidden]{display:none}
+
+  /* receipt */
+  dialog{border:0;padding:0;background:transparent;color:#1a1316;max-width:420px;width:calc(100% - 32px);max-height:calc(100dvh - 32px)}
+  dialog::backdrop{background:rgba(10,6,8,.78)}
+  dialog{overflow:hidden}
+  .receipt{background:#FBF8F4;padding:26px 24px 20px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;
+    -webkit-mask:radial-gradient(10px at 50% 0,#0000 98%,#000) 50% 0/20px 100% repeat-x;
+            mask:radial-gradient(10px at 50% 0,#0000 98%,#000) 50% 0/20px 100% repeat-x}
+  .receipt h2{font-family:var(--score);font-weight:900;font-size:30px;text-align:center;margin:6px 0 0;color:var(--scarlet)}
+  .receipt .sub{text-align:center;font-size:13px;color:#6d5f62;margin:2px 0 14px}
+  .rscroll{flex:1 1 auto;min-height:60px;overflow:auto;-webkit-overflow-scrolling:touch}
+  .receipt table{width:100%;border-collapse:collapse;font-size:14px}
+  .receipt td{padding:5px 0;border-bottom:1px dotted #cbbfc1;vertical-align:top}
+  .receipt td.m{text-align:right;white-space:nowrap;color:#6d5f62;padding-right:12px}
+  .receipt td.d{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+  .receipt .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:2px solid #1a1316}
+  .receipt .total span{font-weight:800}
+  .receipt .total b{font-family:var(--score);font-size:38px;font-weight:900;color:var(--scarlet)}
+  .receipt .equiv{font-size:14px;background:#F1E7E3;border-radius:4px;padding:10px 12px;margin:12px 0 4px}
+  .receipt .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .receipt .actions button{border-radius:4px;padding:11px;font-weight:800;border:2px solid #1a1316;background:transparent;color:#1a1316}
+  .receipt .actions .primary{background:var(--scarlet);border-color:var(--scarlet);color:#fff}
+  .fine{font-size:11.5px;color:#8a7c7f;text-align:center;margin:12px 0 0}
+
+  /* past meetings */
+  dialog.hist{max-width:620px;color:var(--white)}
+  .hist-in{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--scarlet);border-radius:6px;padding:22px 22px 18px;max-height:min(86vh,calc(100dvh - 32px));display:flex;flex-direction:column}
+  .hist-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .hist-head h2{font-family:var(--score);font-weight:900;font-size:32px;margin:0}
+  .hist-head select{background:var(--panel-2);color:var(--white);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:16px}
+  .hist-sum{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+  .hist-sum b{display:block;font-family:var(--score);font-weight:900;font-size:56px;line-height:1;color:var(--bulb);text-shadow:0 0 16px rgba(255,90,95,.35)}
+  .hist-sum p{margin:8px 0 0;color:var(--muted);font-size:14px;max-width:60ch}
+  .hlist{list-style:none;margin:0;padding:0;overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
+  .hlist li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+  .hrow{flex:1;min-width:0;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;background:none;border:0;padding:12px 4px;text-align:left}
+  .hrow:hover{background:var(--panel-2)}
+  .hd{font-family:var(--score);font-weight:700;font-size:18px;color:var(--muted)}
+  .hn{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .hn small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+  .hc{font-family:var(--score);font-weight:700;font-size:22px}
+  .hdel{background:none;border:0;color:var(--muted);font-size:13px;padding:0 6px 0 12px}
+  .hdel:hover,.hdel[data-armed]{color:var(--bulb)}
+  .hist-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .hist-actions button{border-radius:4px;padding:11px;font-weight:800;border:2px solid var(--line);background:transparent}
+  .hist-actions .primary{background:var(--scarlet);border-color:var(--scarlet);color:#fff}
+  .hist-actions button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* phones and small tablets */
+  @media (max-width:900px){
+    .wrap{grid-template-columns:minmax(0,1fr);gap:18px;padding:0 12px calc(40px + env(safe-area-inset-bottom))}
+    header{flex-direction:row;align-items:center;padding-top:calc(14px + env(safe-area-inset-top));gap:10px}
+    .brand{gap:10px}
+    .shield{width:32px;height:37px;font-size:17px;padding-bottom:5px}
+    .brand h1{font-size:28px}
+    .brand p{display:none}
+    .ledger{display:none}
+    .board{top:0;z-index:5;margin:0 -12px;border-radius:0;border-left:0;border-right:0;box-shadow:0 12px 24px rgba(10,6,8,.7)}
+    .board-top{padding:7px 14px;font-size:16px}
+    .board-top .live{font-size:14px}
+    .meter{padding:12px 10px 2px}
+    .meter-label,.hint,.meeting-name{display:none}
+    .odo{font-size:clamp(40px,13vw,58px)}
+    .odo .cell{margin:0 1px}
+    .stats{margin-top:10px}
+    .stat{padding:6px 4px}
+    .stat b{font-size:22px}
+    .stat span{font-size:12px}
+    .controls{padding:8px 12px 10px;gap:8px}
+    .btn{padding:12px 10px;font-size:15px}
+    .hist-btn{padding:9px 14px;font-size:14px}
+    .hist-btn small{font-size:16px}
+    .hist-btn .yr{display:none}
+    .roster h2{font-size:22px}
+    .roster > p{font-size:13px}
+    .tools{flex-direction:column;align-items:stretch;gap:10px}
+    .search{flex:none;width:100%}
+    .tools{min-width:0}
+    .presets{flex-wrap:nowrap;overflow-x:auto;min-width:0;width:calc(100% + 24px);margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
+    .presets::-webkit-scrollbar{display:none}
+    .people{grid-template-columns:1fr 1fr;gap:6px}
+    .person{padding:9px 10px 9px 12px}
+    .person .n{font-size:14px}
+    .person .t{font-size:11.5px}
+    .person .r{font-size:16px;margin-top:4px}
+    .person .acc{font-size:14px;bottom:8px;right:8px}
+    dialog{width:calc(100% - 20px)}
+    .receipt{padding:22px 16px 16px}
+    .receipt h2{font-size:26px}
+    .receipt .total b{font-size:32px}
+    .receipt .fine{margin-top:8px}
+    .hist-in{padding:18px 14px 14px}
+    .hist-head h2{font-size:28px}
+    .hist-sum b{font-size:44px}
+    .hrow{grid-template-columns:44px minmax(0,1fr) auto;gap:8px}
+    .hd{font-size:15px}
+    .hc{font-size:19px}
+    .hdel{padding:0 2px 0 8px}
+  }
+  @media (max-width:360px){
+    .people{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .odo .reel{transition:none}
+    .running .dot{animation:none;background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="shield" aria-hidden="true">EP</div>
+      <div>
+        <h1>Meeting Meter</h1>
+        <p>What this meeting is costing the taxpayers of Elmwood Park</p>
+      </div>
+    </div>
+    <div class="ledger" id="ledger"></div>
+  </header>
+
+  <section class="board waiting" id="board" aria-label="Meeting cost scoreboard">
+    <div class="board-top">
+      <span>Crusaders vs. the clock</span>
+      <span class="live"><span class="dot"></span><span id="liveText">Ready</span></span>
+    </div>
+    <div class="meter">
+      <div class="meter-label">Taxpayer money spent so far</div>
+      <div class="odo" id="odo" role="status" aria-live="off"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="clock">0:00</b><span>elapsed</span></div>
+      <div class="stat"><b id="burn">$0.00</b><span>per minute</span></div>
+      <div class="stat"><b id="count">0</b><span>in the room</span></div>
+    </div>
+    <input class="meeting-name" id="mname" placeholder="What's this meeting about? (optional)" aria-label="Meeting name">
+    <div class="controls">
+      <button class="btn btn-go" id="go" disabled>Start the clock</button>
+      <button class="btn btn-end" id="end" disabled>End meeting</button>
+    </div>
+    <p class="hint" id="hint">Tap the people in the room to start.</p>
+    <button class="hist-btn" id="hist"><span>Past meetings</span><small id="histTotal">Nothing logged yet</small></button>
+  </section>
+
+  <section class="roster" aria-label="Who's in the meeting">
+    <h2>Who's in the room?</h2>
+    <p>Tap to add or remove someone. People can come and go mid-meeting; each person's cost runs only while they're in.</p>
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Find someone" aria-label="Find someone">
+      <div class="presets">
+        <button class="preset" data-preset="cabinet">Cabinet</button>
+        <button class="preset" data-preset="principals">Principals</button>
+        <button class="preset" data-preset="admins">All administrators</button>
+        <button class="preset" data-preset="clear">Clear</button>
+      </div>
+    </div>
+    <div id="groups"></div>
+  </section>
+</div>
+
+<dialog id="receiptDlg" aria-label="Meeting receipt">
+  <div class="receipt">
+    <h2>Meeting receipt</h2>
+    <p class="sub" id="rSub"></p>
+    <div class="rscroll"><table id="rTable"></table></div>
+    <div class="total"><span>Total cost</span><b id="rTotal"></b></div>
+    <div class="equiv" id="rEquiv"></div>
+    <div class="actions">
+      <button id="copy">Copy receipt</button>
+      <button class="primary" id="newm">New meeting</button>
+    </div>
+    <p class="fine">Based on 2026-27 salaries in the district personnel cost report, spread over 240 work days of 8 hours.</p>
+  </div>
+</dialog>
+
+<dialog id="histDlg" class="hist" aria-labelledby="hTitle">
+  <div class="hist-in">
+    <div class="hist-head">
+      <h2 id="hTitle">Past meetings</h2>
+      <select id="hYear" aria-label="School year"></select>
+    </div>
+    <div class="hist-sum"><b id="hSum">$0.00</b><p id="hMeta"></p></div>
+    <ol class="hlist" id="hList"></ol>
+    <div class="hist-actions">
+      <button id="hCsv">Download as spreadsheet</button>
+      <button class="primary" id="hClose">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* ---------- Settings ---------- */
+const WORK_DAYS = 240, HOURS_PER_DAY = 8;
+const MIN_PER_YEAR = WORK_DAYS * HOURS_PER_DAY * 60;   // 115,200
+const AIDE_HOURLY = 20;                                  // 1:1 aide rate from the PCR
+
+/* ---------- Roster: 2026-27 total salary, all account lines combined (SC PCR v1) ---------- */
+const GROUPS = [
+  {id:"supt", name:"Superintendent's Office", people:[
+    ["iachetti","Anthony Iachetti","Superintendent",231653],
+    ["mcloughlin","Tammy McLoughlin","Confidential Executive Secretary",90544],
+    ["michalowski","Jessica Michalowski","Confidential Executive Secretary",52000],
+  ]},
+  {id:"bus", name:"Business Office", people:[
+    ["jacobus","Mark Jacobus","Business Administrator / Board Secretary",224401],
+    ["palmesino","Darla Palmesino","Confidential Executive Secretary",100354],
+    ["mcgrane","Bernard McGrane","Accountant",106145],
+    ["aksanova","Mariya Aksanova","Payroll Bookkeeper",96474],
+    ["nelson","Kadian Nelson","Bookkeeper / Accounts Payable",61791],
+    ["malloy","Antoinette Malloy","Assistant Payroll Clerk",50433],
+    ["ramirez","Lina Ramirez","Transportation Coordinator",72600],
+  ]},
+  {id:"hr", name:"Human Resources", people:[
+    ["proto","Cheryl Proto","Supervisor of Human Resources",81563],
+    ["kearns","Megan Kearns","Assistant Coordinator of HR",74453],
+  ]},
+  {id:"dist", name:"District Directors & Supervisors", people:[
+    ["warner","David Warner","Director of Planning & Innovation",220964],
+    ["brown","Monica Brown","Director of Curriculum, Instruction & Evaluation",170377],
+    ["varano","Jennifer Varano","Director of Special Services",178502],
+    ["saadeh","Mohammed Saadeh","Director of Pupil Personnel & Testing",158544],
+    ["saleh","Yanal Saleh","Director of Technology",177395],
+    ["bakreski","Slavco Bakreski","Director of Facilities",125000],
+    ["wartel","Michael Wartel","Director of Operations / Public Safety",125516],
+    ["cucos","Dale Cucos","Supervisor of Operations",84365],
+    ["kim","Min Jeong Kim","Supervisor of Instruction, Math",112365],
+    ["gallucci","Angela Gallucci","Supervisor of Instruction, ELA",112200],
+    ["feria","Jonathan Feria","Guidance Supervisor",115200],
+    ["morozowski","Gianna Morozowski","Pre-K Supervisor",102000],
+  ]},
+  {id:"bldg", name:"Building Leadership", people:[
+    ["dimartino","Corinne DiMartino","Principal, Memorial High School",195749],
+    ["fasouletos","Kalliope Fasouletos","Principal, Memorial Middle School",183596],
+    ["jackter","Allison Jackter","Principal, Gantner Avenue",196252],
+    ["alberta","Michael Alberta","Principal, Gilbert Avenue",173204],
+    ["sharples","Danielle Sharples","Principal, Sixteenth Avenue",170841],
+    ["torchia","Joseph Torchia","Assistant Principal, High School",140253],
+    ["basile","Daniel Basile","Assistant Principal / Athletic Director",170146],
+    ["kowal","Thaddeus Kowal","Assistant Principal, Middle School",139094],
+    ["mathews","Kurt Mathews","Assistant Principal, Gantner Avenue",139699],
+    ["shinn","Gi Shinn","Assistant Principal, Gilbert Avenue",129262],
+    ["rowan","Candice Rowan","Assistant Principal, Sixteenth Avenue",138770],
+  ]},
+];
+// Cabinet = Iachetti plus everyone on his Administrative Cabinet agenda emails (2026-27)
+const CABINET = new Set(["iachetti","mcloughlin","jacobus","palmesino","warner","brown","varano","saadeh","saleh","bakreski","dimartino","fasouletos","jackter","alberta","sharples"]);
+const PRINCIPALS = new Set(["dimartino","fasouletos","jackter","alberta","sharples"]);
+const SUPPORT = new Set(["mcloughlin","michalowski","palmesino","mcgrane","aksanova","nelson","malloy","ramirez","kearns"]);
+
+const people = {};
+GROUPS.forEach(g => g.people.forEach(([id,name,title,salary]) =>
+  people[id] = {id,name,title,salary,group:g.id,perSec:salary/MIN_PER_YEAR/60,inRoom:false,accrued:0}));
+
+/* ---------- Helpers ---------- */
+let running=false, started=false, elapsed=0, last=0, raf=0;
+const $ = s => document.querySelector(s);
+const money = (v,d=2) => "$"+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const mmss = x => { x=Math.round(x); const h=Math.floor(x/3600), m=Math.floor(x%3600/60), s=x%60;
+  return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(s).padStart(2,"0"); };
+const esc = x => String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- Roster ---------- */
+const groupsEl = $("#groups");
+GROUPS.forEach(g=>{
+  const sec=document.createElement("div"); sec.className="group"; sec.dataset.group=g.id;
+  sec.innerHTML=`<h3>${g.name}<small>${g.people.length} people</small></h3><div class="people"></div>`;
+  const grid=sec.querySelector(".people");
+  g.people.forEach(([id])=>{
+    const p=people[id];
+    const b=document.createElement("button");
+    b.className="person"; b.setAttribute("aria-pressed","false"); b.dataset.id=id;
+    b.innerHTML=`<span class="n">${p.name}</span><span class="t">${p.title}</span><span class="r">${money(p.perSec*60)}/min</span><span class="acc"></span>`;
+    b.addEventListener("click",()=>toggle(id));
+    p.el=b; grid.appendChild(b);
+  });
+  groupsEl.appendChild(sec);
+});
+function toggle(id, force){
+  const p=people[id]; p.inRoom = force===undefined ? !p.inRoom : force;
+  p.el.setAttribute("aria-pressed", p.inRoom);
+  refresh();
+}
+
+/* ---------- Odometer ---------- */
+const odo=$("#odo"); let reels=[], odoShape="";
+function buildOdo(str){
+  odo.innerHTML=""; reels=[];
+  const dot=str.indexOf(".");
+  [...str].forEach((ch,idx)=>{
+    if(/\d/.test(ch)){
+      const cell=document.createElement("span"); cell.className= idx>dot ? "cell cents" : "cell";
+      const reel=document.createElement("span"); reel.className="reel";
+      for(let i=0;i<10;i++){const s=document.createElement("span");s.textContent=i;reel.appendChild(s)}
+      if(idx===str.length-1) cell.classList.add("last");
+      cell.appendChild(reel); odo.appendChild(cell); reels.push(reel);
+    }else{
+      const s=document.createElement("span"); s.className= ch==="$"?"sep sym":"sep"; s.textContent=ch; odo.appendChild(s);
+    }
+  });
+}
+function setOdo(v){
+  const str=money(v), shape=str.replace(/\d/g,"0");
+  if(shape!==odoShape){odoShape=shape; buildOdo(str);}
+  [...str.replace(/\D/g,"")].forEach((d,i)=>reels[i].style.transform=`translateY(-${d}em)`);
+  odo.setAttribute("aria-label", str+" spent");
+}
+
+/* ---------- Meter loop ---------- */
+const total = () => Object.values(people).reduce((a,p)=>a+p.accrued*p.perSec,0);
+const inRoom = () => Object.values(people).filter(p=>p.inRoom);
+function tick(now){
+  const dt=Math.min((now-last)/1000, 5); last=now;   // cap jumps if the phone sleeps the tab
+  if(running){ elapsed+=dt; inRoom().forEach(p=>p.accrued+=dt); }
+  draw();
+  if(running) raf=requestAnimationFrame(tick);
+}
+// Phones pause animation in background tabs: catch up on the time that passed.
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ hiddenAt=performance.now(); }
+  else if(running && hiddenAt){
+    const gap=(performance.now()-hiddenAt)/1000; hiddenAt=0;
+    elapsed+=gap; inRoom().forEach(p=>p.accrued+=gap); last=performance.now(); draw();
+  }
+});
+function draw(){
+  setOdo(total());
+  $("#clock").textContent=mmss(Math.floor(elapsed));
+  Object.values(people).forEach(p=>{
+    if(p.accrued>0){p.el.classList.add("has-acc");p.el.querySelector(".acc").textContent=money(p.accrued*p.perSec)}
+  });
+}
+function refresh(){
+  const room=inRoom();
+  $("#burn").textContent=money(room.reduce((a,p)=>a+p.perSec*60,0));
+  $("#count").textContent=room.length;
+  $("#go").disabled = room.length===0 && !running;
+  $("#end").disabled = !started;
+  $("#hint").textContent = !room.length && !started ? "Tap the people in the room to start."
+    : running ? "Tap a name to add a late arrival or let someone escape."
+    : started ? "Paused. The clock isn't running." : "Ready when you are.";
+  draw();
+}
+$("#go").addEventListener("click",()=>{
+  if(running){ running=false; cancelAnimationFrame(raf); $("#go").textContent="Resume"; $("#board").classList.remove("running"); $("#liveText").textContent="Paused"; }
+  else{ running=true; started=true; last=performance.now(); raf=requestAnimationFrame(tick);
+        $("#go").textContent="Pause"; $("#board").classList.add("running"); $("#board").classList.remove("waiting"); $("#liveText").textContent="Live"; }
+  refresh();
+});
+
+/* ---------- Receipt ---------- */
+const fmtWhen = iso => new Date(iso).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const aideLine = t => { const h=t/AIDE_HOURLY, m=Math.max(1,Math.round(h*60));
+  return `That's ${h>=1?h.toFixed(1)+" hours":m+(m>1?" minutes":" minute")} of a one-to-one aide's time with a student.`; };
+let viewingPast=false;
+function showReceipt(m, past){
+  viewingPast=past;
+  $("#rSub").textContent=(m.name? m.name+" — ":"")+fmtWhen(m.date)+", "+mmss(m.secs)+" long";
+  $("#rTable").innerHTML=m.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="m">${mmss(r.secs)}</td><td class="d">${money(r.cost)}</td></tr>`).join("");
+  $("#rTotal").textContent=money(m.total);
+  $("#rEquiv").textContent=aideLine(m.total);
+  $("#newm").textContent= past ? "Back to past meetings" : "New meeting";
+  $("#receiptDlg").showModal();
+}
+$("#end").addEventListener("click",()=>{
+  running=false; cancelAnimationFrame(raf); $("#board").classList.remove("running"); $("#liveText").textContent="Final";
+  const rows=Object.values(people).filter(p=>p.accrued>0)
+    .map(p=>({name:p.name,secs:Math.round(p.accrued),cost:p.accrued*p.perSec}))
+    .sort((a,b)=>b.cost-a.cost);
+  const m={id:Date.now(),date:new Date().toISOString(),name:$("#mname").value.trim(),secs:Math.round(elapsed),total:total(),rows};
+  saveHistory(m);
+  showReceipt(m,false);
+});
+$("#copy").addEventListener("click",()=>{
+  const lines=["MEETING RECEIPT",$("#rSub").textContent,"",
+    ...[...$("#rTable").rows].map(r=>`${r.cells[0].textContent}  ${r.cells[1].textContent}  ${r.cells[2].textContent}`),
+    "","TOTAL "+$("#rTotal").textContent,$("#rEquiv").textContent];
+  navigator.clipboard?.writeText(lines.join("\n")).then(()=>{$("#copy").textContent="Copied"; setTimeout(()=>$("#copy").textContent="Copy receipt",1500)});
+});
+$("#newm").addEventListener("click",()=>{
+  $("#receiptDlg").close();
+  if(viewingPast){ openHistory(); return; }
+  Object.values(people).forEach(p=>{p.accrued=0;p.inRoom=false;p.el.setAttribute("aria-pressed","false");p.el.classList.remove("has-acc")});
+  elapsed=0; started=false; $("#mname").value=""; $("#go").textContent="Start the clock";
+  $("#board").classList.add("waiting"); $("#liveText").textContent="Ready";
+  refresh();
+});
+
+/* ---------- Past meetings (saved in this browser) ---------- */
+const KEY="mm-history";
+function loadHistory(){try{return JSON.parse(localStorage.getItem(KEY)||"[]").filter(m=>m&&m.rows)}catch(e){return []}}
+function storeHistory(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+function saveHistory(m){const a=loadHistory();a.push(m);storeHistory(a);showLedger()}
+const schoolYear = d => { d=new Date(d); return d.getMonth()>=6 ? d.getFullYear() : d.getFullYear()-1; };  // July 1 - June 30
+const syLabel = y => `${y}-${String(y+1).slice(2)}`;
+function showLedger(){
+  const cur=schoolYear(new Date());
+  const yr=loadHistory().filter(m=>schoolYear(m.date)===cur), sum=yr.reduce((x,m)=>x+m.total,0);
+  $("#ledger").innerHTML= yr.length
+    ? `<strong>${money(sum,0)}</strong><br>spent in ${yr.length} meeting${yr.length>1?"s":""} this school year`
+    : `No meetings logged yet for ${syLabel(cur)}`;
+  $("#histTotal").innerHTML = yr.length ? `${money(sum,0)}<span class="yr"> in ${syLabel(cur)}</span>` : "Nothing logged yet";
+}
+function openHistory(){
+  const all=loadHistory(), cur=schoolYear(new Date());
+  const yrs=[...new Set(all.map(m=>schoolYear(m.date)).concat(cur))].sort((a,b)=>b-a);
+  const sel=$("#hYear"), keep=+sel.value||cur;
+  sel.innerHTML=yrs.map(y=>`<option value="${y}">${syLabel(y)} school year</option>`).join("");
+  sel.value=String(yrs.includes(keep)?keep:cur);
+  renderHistory();
+  if(!$("#histDlg").open) $("#histDlg").showModal();
+}
+function yearList(){const y=+$("#hYear").value; return loadHistory().filter(m=>schoolYear(m.date)===y)}
+function renderHistory(){
+  const list=yearList().sort((a,b)=>b.date.localeCompare(a.date));
+  const sum=list.reduce((x,m)=>x+m.total,0), secs=list.reduce((x,m)=>x+m.secs,0);
+  $("#hSum").textContent=money(sum);
+  $("#hMeta").textContent= list.length
+    ? `${list.length} meeting${list.length>1?"s":""}, ${(secs/3600).toFixed(1)} hours on the clock. ${aideLine(sum).replace("That's","That adds up to")}`
+    : "No meetings logged for this school year yet. End a meeting and it shows up here.";
+  $("#hList").innerHTML=list.map(m=>`
+    <li>
+      <button class="hrow" data-id="${m.id}">
+        <span class="hd">${new Date(m.date).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>
+        <span class="hn">${esc(m.name||"Untitled meeting")}<small>${m.rows.length} ${m.rows.length>1?"people":"person"}, ${mmss(m.secs)}</small></span>
+        <span class="hc">${money(m.total)}</span>
+      </button>
+      <button class="hdel" data-del="${m.id}" aria-label="Delete ${esc(m.name||"this meeting")}">Delete</button>
+    </li>`).join("");
+  $("#hCsv").disabled=!list.length;
+}
+$("#hist").addEventListener("click",openHistory);
+$("#hYear").addEventListener("change",renderHistory);
+$("#hClose").addEventListener("click",()=>$("#histDlg").close());
+$("#hList").addEventListener("click",e=>{
+  const del=e.target.closest("[data-del]"), row=e.target.closest(".hrow");
+  if(del){
+    if(del.dataset.armed){ storeHistory(loadHistory().filter(m=>String(m.id)!==del.dataset.del)); showLedger(); renderHistory(); }
+    else{ del.dataset.armed="1"; del.textContent="Confirm"; setTimeout(()=>{ if(del.isConnected){delete del.dataset.armed; del.textContent="Delete"} },3000); }
+  }else if(row){
+    const m=loadHistory().find(m=>String(m.id)===row.dataset.id);
+    if(m){ $("#histDlg").close(); showReceipt(m,true); }
+  }
+});
+$("#hCsv").addEventListener("click",()=>{
+  const y=+$("#hYear").value, list=yearList().sort((a,b)=>a.date.localeCompare(b.date));
+  const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const lines=[["Date","Meeting","Minutes","People","Attendees","Cost"].join(",")]
+    .concat(list.map(m=>[new Date(m.date).toLocaleString("en-US"),m.name||"Untitled meeting",(m.secs/60).toFixed(1),m.rows.length,
+      m.rows.map(r=>r.name).join("; "),m.total.toFixed(2)].map(q).join(",")));
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download=`Meeting Meter ${syLabel(y)}.csv`; a.click();
+});
+
+/* ---------- Search & presets ---------- */
+$("#q").addEventListener("input",e=>{
+  const q=e.target.value.toLowerCase();
+  Object.values(people).forEach(p=>p.el.hidden = !!q && !(p.name+" "+p.title).toLowerCase().includes(q));
+  document.querySelectorAll(".group").forEach(g=>g.hidden=[...g.querySelectorAll(".person")].every(b=>b.hidden));
+});
+document.querySelectorAll(".preset").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.preset;
+  Object.values(people).forEach(p=>{
+    const on = k==="cabinet" ? CABINET.has(p.id)
+             : k==="principals" ? PRINCIPALS.has(p.id)
+             : k==="admins" ? !SUPPORT.has(p.id)
+             : false;
+    if(k==="clear" || on) toggle(p.id, on);
+  });
+}));
+
+showLedger(); setOdo(0); refresh();
+</script>
+</body>
+</html>
